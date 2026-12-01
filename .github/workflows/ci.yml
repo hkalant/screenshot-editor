@@ -10,6 +10,11 @@ on:
         type: string
         required: false
         default: ""
+      all_browsers:
+        description: Also run the end-to-end tests in Firefox (the monthly full run).
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -87,10 +92,12 @@ jobs:
           # A re-run of this job replaces the artifact instead of failing on the name.
           overwrite: true
 
-  # The browser tests take most of the time, so each browser gets its own job and the three
-  # run at once, against the site the build job uploaded. Deploy waits for all of them.
+  # The browser tests take most of the time, so each browser gets its own job and they run at
+  # once, against the site the build job uploaded. Deploy waits for all of them.
   # To save GitHub Actions minutes they run only through the deploy workflow (pushes to main
   # and manual runs), never on pull requests: run them locally before merging instead.
+  # Pushes to main test Chromium and WebKit; Firefox runs only in the monthly full run
+  # (e2e-monthly.yml), which sets all_browsers.
   e2e:
     name: End-to-end tests (${{ matrix.browser }})
     if: github.event_name != 'pull_request'
@@ -101,7 +108,7 @@ jobs:
       # One browser failing doesn't stop the others, so a run reports every failure.
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        browser: ${{ fromJSON(inputs.all_browsers && '["chromium","firefox","webkit"]' || '["chromium","webkit"]') }}
     # The same Playwright image and user as the build job, for the same reasons.
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
