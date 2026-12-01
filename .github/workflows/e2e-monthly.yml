@@ -1,0 +1,21 @@
+name: Monthly full browser tests
+
+# Runs lint, unit tests, the build and the end-to-end tests in all three browsers
+# (Chromium, Firefox and WebKit) on main once a month. Pushes to main skip Firefox to save
+# GitHub Actions minutes, so this is where Firefox gets checked. It deploys nothing.
+
+on:
+  schedule:
+    # 06:00 UTC on the 1st of each month, when the Actions minutes reset.
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    with:
+      all_browsers: true
