@@ -22,6 +22,7 @@ export function shortcutGroups(apple: boolean): ShortcutGroup[] {
           ? { keys: [mod, shift, "Z"], action: "Redo" }
           : { keys: [mod, "Y"], action: "Redo" },
         { keys: [mod, "/"], action: "Show keyboard shortcuts" },
+        { keys: [shift, "D"], action: "Switch theme (System, Light, Dark)" },
       ],
     },
     {

@@ -225,6 +225,7 @@ export function MainMenu({ onReplace }: { onReplace: () => void }) {
           <button
             type="button"
             className={itemClass}
+            aria-keyshortcuts="Shift+D"
             onClick={() => setPreference(nextThemePreference(preference))}
           >
             <span className="flex w-5 justify-center text-muted-foreground">
@@ -233,6 +234,9 @@ export function MainMenu({ onReplace }: { onReplace: () => void }) {
             Switch theme
             <span className="ml-auto text-xs text-muted-foreground">
               {THEME_LABELS[preference]}
+            </span>
+            <span aria-hidden className="ml-2 flex">
+              <MenuShortcut keys={apple ? "⇧D" : "Shift+D"} />
             </span>
           </button>
           <div className="my-1 h-px bg-border" aria-hidden />

@@ -18,6 +18,7 @@ import { selectSelectedAnnotation, useEditorStore } from "@/lib/store/editor";
 import { pickProjectFile, saveProject } from "@/lib/persist/projectActions";
 import { runShowShortcuts } from "@/lib/shortcutsCommand";
 import { runZoom } from "@/lib/zoomCommands";
+import { cycleThemePreference } from "./useTheme";
 
 /** Marks the focusable element around the design stage (arrow keys nudge there). */
 export const CANVAS_FOCUS_ATTRIBUTE = "data-design-canvas";
@@ -41,7 +42,7 @@ function focusContext(event: KeyboardEvent): ShortcutContext {
   };
 }
 
-/** Undo, redo, export, copy, duplicate, open, delete, escape, nudge, zoom and the shortcuts list from the keyboard. */
+/** Undo, redo, export, copy, duplicate, open, delete, escape, nudge, zoom, the theme and the shortcuts list from the keyboard. */
 export function useShortcuts({ onOpen }: { onOpen: () => void }) {
   const open = useEffectEvent(onOpen);
 
@@ -109,6 +110,9 @@ export function useShortcuts({ onOpen }: { onOpen: () => void }) {
           break;
         case "openProject":
           pickProjectFile();
+          break;
+        case "theme":
+          cycleThemePreference();
           break;
         case "shortcuts":
           if (!runShowShortcuts()) return;
