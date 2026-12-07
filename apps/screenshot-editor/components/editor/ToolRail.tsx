@@ -88,7 +88,7 @@ export function ToolRail() {
             >
               <Accordion.Header asChild>
                 <h2>
-                  <Accordion.Trigger className="group flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold tracking-wide uppercase outline-none hover:bg-accent/60 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid">
+                  <Accordion.Trigger className="group flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold outline-none hover:bg-accent/60 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid">
                     {title}
                     <ChevronDown
                       className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
