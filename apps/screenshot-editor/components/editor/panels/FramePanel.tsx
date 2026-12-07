@@ -211,7 +211,6 @@ export function FrameOptions() {
         <Segmented
           // Both screenshots' frames have it.
           label="Frame theme"
-          glide
           value={frame.theme}
           options={THEME_OPTIONS}
           onChange={(theme) => setFrame({ theme })}
