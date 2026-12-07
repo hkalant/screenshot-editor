@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { readPreference, writePreference } from "@/lib/persist/preferences";
 import {
   applyTheme,
+  nextThemePreference,
   DARK_SCHEME_QUERY,
   parseThemePreference,
   resolveTheme,
@@ -34,6 +35,11 @@ function setPreference(preference: ThemePreference) {
   current = preference;
   writePreference(THEME_PREFERENCE_KEY, preference);
   for (const listener of listeners) listener();
+}
+
+/** System → Light → Dark → System, as the menu item and Shift+D do. */
+export function cycleThemePreference() {
+  setPreference(nextThemePreference(getPreference()));
 }
 
 /**

@@ -98,6 +98,44 @@ test("the menu runs from adding a screenshot to clearing autosaves, and opens wh
   await expect(dialog).toBeHidden();
 });
 
+test("Shift+D cycles the theme, but not while typing", async ({ page }) => {
+  await page.goto("./");
+  await expectEmptyState(page);
+  const html = page.locator("html");
+  await page.keyboard.press("Shift+D");
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  await page.keyboard.press("Shift+D");
+  await expect(html).toHaveClass(/\bdark\b/);
+
+  // In a field, Shift+D is left to the field.
+  const width = page.getByRole("spinbutton", { name: "Width" });
+  await width.focus();
+  await page.keyboard.press("Shift+D");
+  await expect(html).toHaveClass(/\bdark\b/);
+  await width.blur();
+
+  // Holding the keys down moves on one theme, not through them all.
+  await page.keyboard.down("Shift");
+  await page.keyboard.down("D");
+  await page.keyboard.down("D");
+  await page.keyboard.down("D");
+  await page.keyboard.up("D");
+  await page.keyboard.up("Shift");
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  await page.keyboard.press("Shift+D");
+  await page.keyboard.press("Shift+D");
+  await expect(html).toHaveClass(/\bdark\b/);
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(
+    page.getByRole("button", { name: /^Switch theme/ }),
+  ).toHaveAccessibleName("Switch theme Dark");
+  await page.keyboard.press("Shift+D");
+  await expect(
+    page.getByRole("button", { name: /^Switch theme/ }),
+  ).toHaveAccessibleName("Switch theme System");
+});
+
 test("the system theme follows the operating system", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("./");

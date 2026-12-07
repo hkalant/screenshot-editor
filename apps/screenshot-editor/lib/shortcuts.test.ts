@@ -54,6 +54,22 @@ describe("matchShortcut", () => {
     expect(matchShortcut(key("v", mod), false)).toBeNull(); // paste is handled by the paste event
   });
 
+  it("switches the theme with Shift+D, and only without other modifiers", () => {
+    expect(matchShortcut(key("D", { shiftKey: true }), true)).toEqual({
+      type: "theme",
+    });
+    expect(matchShortcut(key("D", { shiftKey: true }), false)).toEqual({
+      type: "theme",
+    });
+    expect(matchShortcut(key("d"), true)).toBeNull();
+    expect(
+      matchShortcut(key("D", { shiftKey: true, ctrlKey: true }), false),
+    ).toBeNull();
+    expect(
+      matchShortcut(key("D", { shiftKey: true, altKey: true }), true),
+    ).toBeNull();
+  });
+
   it("saves and opens projects with Shift added", () => {
     const shifted = { metaKey: true, shiftKey: true };
     expect(matchShortcut(key("S", shifted), true)).toEqual({
@@ -140,6 +156,9 @@ describe("shortcutApplies", () => {
     expect(shortcutApplies({ type: "undo" }, context({ editable: true }))).toBe(
       false,
     );
+    expect(
+      shortcutApplies({ type: "theme" }, context({ editable: true })),
+    ).toBe(false);
   });
 
   it("leaves ⌘C to selected text", () => {

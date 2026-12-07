@@ -14,7 +14,8 @@ export type ShortcutCommand =
   | { type: "zoom"; direction: "in" | "out" | "reset" }
   | { type: "shortcuts" }
   | { type: "saveProject" }
-  | { type: "openProject" };
+  | { type: "openProject" }
+  | { type: "theme" };
 
 export type KeyInput = Pick<
   KeyboardEvent,
@@ -60,6 +61,7 @@ export function matchShortcut(
 
   if (key === "delete" || key === "backspace") return { type: "delete" };
   if (key === "escape" && !event.shiftKey) return { type: "escape" };
+  if (key === "d" && event.shiftKey) return { type: "theme" };
   const arrow = ARROWS[key];
   if (arrow) {
     const step = event.shiftKey ? 10 : 1;
