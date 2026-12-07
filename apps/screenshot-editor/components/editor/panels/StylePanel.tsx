@@ -50,7 +50,6 @@ export function ShadowSettings() {
     <Segmented<ShadowPresetId | "custom">
       label="Shadow"
       hideLabel
-      glide
       value={preset}
       options={SHADOW_OPTIONS}
       onChange={setShadowPreset}
