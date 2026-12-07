@@ -106,6 +106,26 @@ test("Shift+D cycles the theme, but not while typing", async ({ page }) => {
   await expect(html).not.toHaveClass(/\bdark\b/);
   await page.keyboard.press("Shift+D");
   await expect(html).toHaveClass(/\bdark\b/);
+
+  // In a field, Shift+D is left to the field.
+  const width = page.getByRole("spinbutton", { name: "Width" });
+  await width.focus();
+  await page.keyboard.press("Shift+D");
+  await expect(html).toHaveClass(/\bdark\b/);
+  await width.blur();
+
+  // Holding the keys down moves on one theme, not through them all.
+  await page.keyboard.down("Shift");
+  await page.keyboard.down("D");
+  await page.keyboard.down("D");
+  await page.keyboard.down("D");
+  await page.keyboard.up("D");
+  await page.keyboard.up("Shift");
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  await page.keyboard.press("Shift+D");
+  await page.keyboard.press("Shift+D");
+  await expect(html).toHaveClass(/\bdark\b/);
+
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(
     page.getByRole("button", { name: /^Switch theme/ }),

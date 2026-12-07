@@ -112,7 +112,8 @@ export function useShortcuts({ onOpen }: { onOpen: () => void }) {
           pickProjectFile();
           break;
         case "theme":
-          cycleThemePreference();
+          // Holding the keys would flick through every theme.
+          if (!event.repeat) cycleThemePreference();
           break;
         case "shortcuts":
           if (!runShowShortcuts()) return;
