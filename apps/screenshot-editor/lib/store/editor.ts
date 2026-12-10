@@ -639,6 +639,10 @@ export const useEditorStore = create<EditorState>()((set, get) => {
           updateShot(withoutAnnotations(state.design), {
             imageId: image.id,
             crop: null,
+            // A new screenshot starts at full size in the middle, as a double
+            // click on a corner puts it back; only the style stays.
+            scale: SHOT_SCALE.default,
+            position: { x: 0.5, y: 0.5 },
             // A phone around a laptop screenshot looks wrong: swap the device.
             frame: {
               ...shotOf(state.design).frame,
