@@ -218,6 +218,21 @@ describe("editor store: style", () => {
     expect(shot().position).toEqual({ x: 0.51, y: 0.48 });
   });
 
+  it("starts a new screenshot at full size in the middle, keeping the style", () => {
+    state().setImage(fakeImage("a"));
+    state().setRadius(30);
+    state().resizeShot(1.4, 0.3, 0.7);
+    expect(shot()).toMatchObject({ scale: 1.4, position: { x: 0.3, y: 0.7 } });
+    state().clearImage();
+    state().setImage(fakeImage("b"));
+    expect(shot()).toMatchObject({
+      imageId: "b",
+      scale: 1,
+      position: { x: 0.5, y: 0.5 },
+      radius: 30,
+    });
+  });
+
   it("limits frame texts and keeps the image and canvas on reset", () => {
     state().setFrame({ kind: "browser", url: "x".repeat(200) });
     expect(shot().frame.url).toHaveLength(120);
