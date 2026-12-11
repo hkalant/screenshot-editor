@@ -12,8 +12,19 @@ export const PROJECT_FORMAT = "screenshot-editor-project";
 /** Bumped when the file's own layout changes; the design inside has its own versions. */
 export const PROJECT_VERSION = 1;
 
-/** Two images of up to MAX_FILE_BYTES each, as base64, plus the design. */
-export const MAX_PROJECT_BYTES = Math.ceil(MAX_FILE_BYTES * 2 * (4 / 3)) + 1e6;
+/** The most images a design draws: its screenshot, a second one and an uploaded background. */
+export const MAX_PROJECT_IMAGES = 3;
+
+/** Room in a project file for the design itself, besides its images. */
+const DESIGN_BYTES = 1e6;
+
+/** The largest project file for a design that draws `count` images of up to MAX_FILE_BYTES each, as base64. */
+export function projectBytesFor(count: number): number {
+  return Math.ceil(MAX_FILE_BYTES * count * (4 / 3)) + DESIGN_BYTES;
+}
+
+/** The largest project file of all: a design with as many images as it can draw. */
+export const MAX_PROJECT_BYTES = projectBytesFor(MAX_PROJECT_IMAGES);
 
 type ProjectImage = { name: string; type: string; data: string };
 
@@ -169,6 +180,9 @@ export async function parseProject(
     throw new ProjectError(PROJECT_MESSAGES.newer);
   const design = migrateDesign(file.design);
   if (!design) throw new ProjectError(PROJECT_MESSAGES.unreadable);
+  // Only as large as the images this design draws, each as large as an upload.
+  if (text.length > projectBytesFor(new Set(referencedImageIds(design)).size))
+    throw new ProjectError(PROJECT_MESSAGES.tooLarge);
   const entries =
     file.images && typeof file.images === "object"
       ? (file.images as Record<string, unknown>)
