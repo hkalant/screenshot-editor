@@ -204,6 +204,16 @@ export const MAX_STEP_SIZE = 4;
 const imageUnit = z.number().min(0).max(100);
 /** Positions can be left of or above the screenshot, on the background. */
 const imagePosition = z.number().min(-100).max(100);
+/** The smallest width or height a box can have: the finest step a design stores. */
+export const MIN_IMAGE_SIZE = 0.0001;
+/**
+ * A box's width or height. Re-cropping could once round a tiny one to 0,
+ * so a design saved with 0 gets the smallest size instead of being refused.
+ */
+const imageSize = z.preprocess(
+  (value) => (value === 0 ? MIN_IMAGE_SIZE : value),
+  imageUnit.positive(),
+);
 
 export const stepAnnotationSchema = z.object({
   id: z.string().min(1),
@@ -224,8 +234,8 @@ export const shapeAnnotationSchema = z.object({
   /** Top-left corner of the shape's box. A circle's box is square. */
   x: imagePosition,
   y: imagePosition,
-  width: imageUnit.positive(),
-  height: imageUnit.positive(),
+  width: imageSize,
+  height: imageSize,
   color: annotationColorSchema,
   /** Filled with the colour, or a transparent shape with a coloured border. */
   filled: z.boolean(),
@@ -285,8 +295,8 @@ export const screenshotAnnotationSchema = z.object({
   /** Top-left corner of the framed screenshot. */
   x: imagePosition,
   y: imagePosition,
-  width: imageUnit.positive(),
-  height: imageUnit.positive(),
+  width: imageSize,
+  height: imageSize,
   /** The part of its image that's shown; the whole image when null. */
   crop: cropSchema.nullable().default(null),
   /** Its own frame. The theme is the main screenshot's. */

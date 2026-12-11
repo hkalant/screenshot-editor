@@ -1,6 +1,6 @@
 import { clamp } from "@/lib/utils";
 import type { Size } from "./layout";
-import type { Annotation, Crop } from "./schema";
+import { MIN_IMAGE_SIZE, type Annotation, type Crop } from "./schema";
 
 // Cropping the main screenshot. A crop is the part of the original image
 // that's shown, as fractions of it across and down; the original is kept.
@@ -108,6 +108,12 @@ export function recropAnnotations(
   const mapX = (x: number) => round(clamp(x * scale + shiftX, -100, 100));
   const mapY = (y: number) => round(clamp(y * scale + shiftY, -100, 100));
   const length = (value: number) => round(clamp(value * scale, -100, 100));
+  // A box keeps some size: the design refuses a width or height of 0.
+  const sized = (box: Box): Box => ({
+    ...box,
+    width: Math.max(MIN_IMAGE_SIZE, box.width),
+    height: Math.max(MIN_IMAGE_SIZE, box.height),
+  });
   const oldImage = {
     x: 0,
     y: 0,
@@ -150,7 +156,7 @@ export function recropAnnotations(
         });
         break;
       case "screenshot":
-        next.push({ ...annotation, ...mapBox(annotation) });
+        next.push({ ...annotation, ...sized(mapBox(annotation)) });
         break;
       case "shape": {
         let box = mapBox(annotation);
@@ -171,7 +177,7 @@ export function recropAnnotations(
             height: round(inside.height),
           };
         }
-        const shape = { ...annotation, ...box };
+        const shape = { ...annotation, ...sized(box) };
         if (annotation.from)
           shape.from = {
             x: round(clamp(mapX(annotation.from.x), 0, 1)),

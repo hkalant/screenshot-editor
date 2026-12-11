@@ -7,7 +7,7 @@ import {
   recropAnnotations,
   resizeCrop,
 } from "./crop";
-import type { Annotation } from "./schema";
+import { annotationSchema, type Annotation } from "./schema";
 
 const IMAGE = { width: 1000, height: 500 };
 // The right half, top half: 500 x 250 px.
@@ -109,6 +109,21 @@ describe("recropAnnotations", () => {
       width: 0.2,
     });
     expect(annotations[1]).toMatchObject({ shape: "rect", x: -1.6 });
+  });
+
+  it("never shrinks a box to nothing", () => {
+    // Undoing a narrow crop shrinks everything ten times: a box 0.0004
+    // wide would round to 0, which a saved design can't hold.
+    const narrow = { x: 0, y: 0, width: 0.1, height: 0.2 };
+    const { annotations, removed } = recropAnnotations(
+      [box("rect", -0.5, 0.1, 0.0004, 0.0004)],
+      narrow,
+      null,
+      IMAGE,
+    );
+    expect(removed).toBe(0);
+    expect(annotations[0]).toMatchObject({ width: 0.0001, height: 0.0001 });
+    expect(annotationSchema.safeParse(annotations[0]).success).toBe(true);
   });
 });
 

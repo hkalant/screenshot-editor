@@ -6,7 +6,12 @@ import {
 } from "./defaults";
 import { migrateDesign } from "./migrate";
 import { referencedImageIds } from "./refs";
-import { designSchema, type Design } from "./schema";
+import {
+  annotationSchema,
+  designSchema,
+  MIN_IMAGE_SIZE,
+  type Design,
+} from "./schema";
 
 const valid = (design: unknown) => designSchema.safeParse(design).success;
 
@@ -16,6 +21,26 @@ function withShot(patch: Record<string, unknown>): unknown {
 }
 
 describe("design schema", () => {
+  it("loads a box saved with a size of 0 at the smallest size", () => {
+    const box = {
+      id: "b",
+      kind: "shape",
+      shape: "rect",
+      x: 0.1,
+      y: 0.1,
+      width: 0,
+      height: 0.2,
+      color: "#d10373",
+      filled: false,
+    };
+    const parsed = annotationSchema.safeParse(box);
+    expect(parsed.success).toBe(true);
+    expect(parsed.data).toMatchObject({ width: MIN_IMAGE_SIZE, height: 0.2 });
+    expect(annotationSchema.safeParse({ ...box, width: -0.1 }).success).toBe(
+      false,
+    );
+  });
+
   it("accepts the default design", () => {
     expect(valid(createDefaultDesign())).toBe(true);
   });
