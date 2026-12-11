@@ -160,7 +160,8 @@ function savedImageBlob(value: unknown): { blob: Blob; name: string } | null {
 /**
  * The saved design with its images decoded, or null if nothing valid is
  * saved. An image that is missing or can't be decoded is dropped: no
- * screenshot, or the default background.
+ * screenshot, no extra screenshot (rather than one left in the design that
+ * draws nothing but can still be selected), or the default background.
  */
 export async function restoreSnapshot(
   storage: AutosaveStorage,
@@ -194,6 +195,19 @@ export async function restoreSnapshot(
   const [shot] = design.layers;
   if (shot.imageId && missing.has(shot.imageId))
     design = { ...design, layers: [{ ...shot, imageId: null }] };
+  if (
+    design.annotations.some(
+      (annotation) =>
+        annotation.kind === "screenshot" && missing.has(annotation.imageId),
+    )
+  )
+    design = {
+      ...design,
+      annotations: design.annotations.filter(
+        (annotation) =>
+          annotation.kind !== "screenshot" || !missing.has(annotation.imageId),
+      ),
+    };
   const { background } = design;
   if (
     background.kind === "image" &&
