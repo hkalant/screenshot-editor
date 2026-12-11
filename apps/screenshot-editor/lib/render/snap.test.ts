@@ -73,6 +73,17 @@ describe("groupOffset", () => {
     expect(groupOffset(400, 300, 0, [second])).toEqual({ x: 250, y: 0 });
   });
 
+  it("finds the middle of several", () => {
+    // A shot 400 wide, one to its right and one below its left: the group
+    // spans -300 to 900 across and 0 to 500 down.
+    const right = { x: 500, y: 0, width: 400, height: 300 };
+    const below = { x: -300, y: 300, width: 400, height: 200 };
+    expect(groupOffset(400, 300, 0, [right, below])).toEqual({
+      x: 100,
+      y: 100,
+    });
+  });
+
   it("turns with the shot", () => {
     const second = { x: 500, y: 0, width: 400, height: 300 };
     expect(round(groupOffset(400, 300, 90, [second]))).toEqual({
