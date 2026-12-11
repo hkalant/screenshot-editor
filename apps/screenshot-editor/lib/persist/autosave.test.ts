@@ -230,6 +230,37 @@ describe("restoreSnapshot", () => {
     expect(restored?.design.background).toEqual(defaultBackground());
   });
 
+  it("drops an extra screenshot whose image is missing, keeping the rest", async () => {
+    const { map, storage } = memoryStorage();
+    const extra = (id: string, imageId: string) => ({
+      id,
+      kind: "screenshot" as const,
+      imageId,
+      x: 10,
+      y: 10,
+      width: 30,
+      height: 20,
+      crop: null,
+      frame: "none" as const,
+      title: "",
+      url: "",
+    });
+    const design: Design = {
+      ...designWith("a"),
+      annotations: [extra("kept", "b"), extra("lost", "c")],
+    };
+    await saveSnapshot(storage, design, {
+      a: fakeImage("a"),
+      b: fakeImage("b"),
+      c: fakeImage("c"),
+    });
+    map.delete(imageKey("c"));
+    const restored = await restoreSnapshot(storage, loadImage);
+    expect(restored?.images.map((image) => image.id)).toEqual(["a", "b"]);
+    expect(restored?.design.layers[0].imageId).toBe("a");
+    expect(restored?.design.annotations).toEqual([extra("kept", "b")]);
+  });
+
   it("returns null for nothing saved or an invalid design", async () => {
     const { map, storage } = memoryStorage();
     expect(await restoreSnapshot(storage, loadImage)).toBeNull();
