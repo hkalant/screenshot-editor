@@ -2,9 +2,10 @@ import type Konva from "konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import { useEffect, useMemo, useRef } from "react";
 import { Group, Image as KonvaImage } from "react-konva";
+import { useShallow } from "zustand/react/shallow";
 import { canvasArea } from "@/lib/design/annotations";
 import type { DesignLayout } from "@/lib/design/layout";
-import type { ShotLayer } from "@/lib/design/schema";
+import type { ScreenshotAnnotation, ShotLayer } from "@/lib/design/schema";
 import type { LoadedImage } from "@/lib/image/load";
 import { groupOffset, NO_GUIDES, snapDrag } from "@/lib/render/snap";
 import { useEditorStore } from "@/lib/store/editor";
@@ -70,10 +71,13 @@ export function ShotNode({ image, shot, layout, zoom }: Props) {
     };
   }, [draggable]);
 
-  // A second screenshot moves with it, and the two are centred together.
-  const second = useEditorStore((state) =>
-    state.design.annotations.find(
-      (annotation) => annotation.kind === "screenshot",
+  // Extra screenshots move with it, and all of them are centred together.
+  const extras = useEditorStore(
+    useShallow((state) =>
+      state.design.annotations.filter(
+        (annotation): annotation is ScreenshotAnnotation =>
+          annotation.kind === "screenshot",
+      ),
     ),
   );
 
@@ -85,16 +89,12 @@ export function ShotNode({ image, shot, layout, zoom }: Props) {
       box.width,
       box.height,
       box.rotation,
-      second
-        ? [
-            {
-              x: box.image.x + second.x * unit,
-              y: box.image.y + second.y * unit,
-              width: second.width * unit,
-              height: second.height * unit,
-            },
-          ]
-        : [],
+      extras.map((extra) => ({
+        x: box.image.x + extra.x * unit,
+        y: box.image.y + extra.y * unit,
+        width: extra.width * unit,
+        height: extra.height * unit,
+      })),
     );
     const snap = snapDrag(
       node.position(),
