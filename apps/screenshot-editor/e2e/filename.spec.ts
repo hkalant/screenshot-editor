@@ -112,6 +112,36 @@ test.describe("with the system Save dialog", () => {
     await expect(dialog(page)).toHaveCount(0);
   });
 
+  test("a failed write leaves no empty file behind", async ({ page }) => {
+    // The dialog has made the file, then writing to it fails (it was moved
+    // or deleted while the image rendered).
+    await page.evaluate(() => {
+      const record = window as unknown as { removed?: boolean };
+      (
+        window as unknown as { showSaveFilePicker: unknown }
+      ).showSaveFilePicker = async () => ({
+        name: "My Dashboard.png",
+        createWritable: async () => ({
+          write: async () => {
+            throw new DOMException("Gone", "NotFoundError");
+          },
+          close: async () => {},
+          abort: async () => {},
+        }),
+        getFile: async () => ({ size: 0 }),
+        remove: async () => {
+          record.removed = true;
+        },
+      });
+    });
+    await exportButton(page).click();
+    await expect(page.getByTestId("notice")).toContainText("Export failed");
+    expect(
+      await page.evaluate(() => (window as { removed?: boolean }).removed),
+    ).toBe(true);
+    await expect(exportButton(page)).toBeEnabled();
+  });
+
   test("cancelling it saves nothing", async ({ page }) => {
     await page.evaluate(() => {
       (
