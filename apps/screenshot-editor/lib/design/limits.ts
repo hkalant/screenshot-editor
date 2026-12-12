@@ -25,6 +25,15 @@ export const SHADOW_BLUR = { min: 0, max: 120, step: 1 } as const;
 
 export const BLUR = { min: 0, max: 40, step: 1 } as const;
 
+/** How much a magnifier can enlarge, in the quarter steps of its slider. */
+export const MAGNIFY_ZOOM = { min: 1.5, max: 4, step: 0.25 } as const;
+
+/** A magnifier zoom kept within the limits, to the nearest quarter. */
+export function clampMagnifyZoom(zoom: number): number {
+  const kept = Math.min(Math.max(zoom, MAGNIFY_ZOOM.min), MAGNIFY_ZOOM.max);
+  return Math.round(kept / MAGNIFY_ZOOM.step) * MAGNIFY_ZOOM.step;
+}
+
 /** Window title and address bar text. */
 export const MAX_FRAME_TEXT = 120;
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   BLUR,
   BORDER_WIDTH,
+  clampMagnifyZoom,
   MAX_ALT_TEXT,
   MAX_FRAME_TEXT,
   PADDING,
@@ -243,8 +244,12 @@ export const shapeAnnotationSchema = z.object({
   rounded: z.boolean().optional(),
   /** How strongly a blur box blurs, 0 to 1. Other shapes have none. */
   intensity: z.number().min(0).max(1).optional(),
-  /** How much a magnifier enlarges. Other shapes have none. */
-  zoom: z.number().min(1).max(8).optional(),
+  /**
+   * How much a magnifier enlarges. Other shapes have none. Files may hold
+   * 1 to 8; on load the zoom is brought within what the slider offers, so
+   * the magnifier, its slider and the next save all show the same zoom.
+   */
+  zoom: z.number().min(1).max(8).transform(clampMagnifyZoom).optional(),
   /** A magnifier's shape. Magnifiers saved before there were shapes are rounded. */
   lens: z.enum(MAGNIFY_LENSES).optional(),
   /**
