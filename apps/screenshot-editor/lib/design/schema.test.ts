@@ -4,6 +4,7 @@ import {
   defaultBackground,
   defaultShotStyle,
 } from "./defaults";
+import { MAGNIFY_ZOOM } from "./limits";
 import { migrateDesign } from "./migrate";
 import { referencedImageIds } from "./refs";
 import {
@@ -39,6 +40,29 @@ describe("design schema", () => {
     expect(annotationSchema.safeParse({ ...box, width: -0.1 }).success).toBe(
       false,
     );
+  });
+
+  it("loads a magnifier's zoom within the slider's range", () => {
+    const magnifier = {
+      id: "m",
+      kind: "shape",
+      shape: "magnify",
+      x: 0.1,
+      y: 0.1,
+      width: 0.2,
+      height: 0.2,
+      color: "#d10373",
+      filled: false,
+    };
+    const zoomOf = (zoom: number) => {
+      const parsed = annotationSchema.safeParse({ ...magnifier, zoom });
+      return parsed.success && "zoom" in parsed.data ? parsed.data.zoom : null;
+    };
+    expect(zoomOf(1)).toBe(MAGNIFY_ZOOM.min);
+    expect(zoomOf(8)).toBe(MAGNIFY_ZOOM.max);
+    expect(zoomOf(2.6)).toBe(2.5);
+    expect(zoomOf(3)).toBe(3);
+    expect(zoomOf(9)).toBeNull();
   });
 
   it("accepts the default design", () => {

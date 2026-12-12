@@ -1,5 +1,6 @@
 import { clamp } from "@/lib/utils";
 import { fitBox, type Box, type Point } from "./annotations";
+import { clampMagnifyZoom, MAGNIFY_ZOOM } from "./limits";
 import type { MagnifyLens } from "./schema";
 
 // Magnifiers show part of the screenshot enlarged. Like blur boxes they work
@@ -10,8 +11,8 @@ import type { MagnifyLens } from "./schema";
 // (`from` set) it enlarges the area around `from`, and sits somewhere else.
 
 export const DEFAULT_MAGNIFY_ZOOM = 2;
-export const MIN_MAGNIFY_ZOOM = 1.5;
-export const MAX_MAGNIFY_ZOOM = 4;
+export const MIN_MAGNIFY_ZOOM = MAGNIFY_ZOOM.min;
+export const MAX_MAGNIFY_ZOOM = MAGNIFY_ZOOM.max;
 export const DEFAULT_MAGNIFY_LENS: MagnifyLens = "rounded";
 
 /** The frame round a magnifier and the area an inset enlarges. */
@@ -21,11 +22,7 @@ export const MAGNIFY_BORDER = 0.005;
 /** Room between an inset and the area it enlarges. */
 const INSET_GAP = 0.04;
 
-/** A zoom kept within the limits, to the nearest quarter. */
-export function clampMagnifyZoom(zoom: number): number {
-  const kept = clamp(zoom, MIN_MAGNIFY_ZOOM, MAX_MAGNIFY_ZOOM);
-  return Math.round(kept * 4) / 4;
-}
+export { clampMagnifyZoom };
 
 const centreOf = (box: Box): Point => ({
   x: box.x + box.width / 2,
