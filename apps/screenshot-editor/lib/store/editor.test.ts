@@ -392,6 +392,21 @@ describe("editor store: history", () => {
     expect(images[0].release).toHaveBeenCalledTimes(1);
   });
 
+  it("frees an image an opened project replaces with a new copy", () => {
+    const old = fakeImage("same");
+    state().setImage(old);
+    const fresh = fakeImage("same");
+    const opened = createDefaultDesign();
+    opened.layers[0].imageId = "same";
+    state().openProject(opened, [fresh]);
+    expect(old.release).toHaveBeenCalledTimes(1);
+    expect(fresh.release).not.toHaveBeenCalled();
+    expect(selectActiveImage(state())).toBe(fresh);
+    // Opening the same copy again frees nothing.
+    state().openProject(opened, [fresh]);
+    expect(fresh.release).not.toHaveBeenCalled();
+  });
+
   it("restores a design without history", () => {
     state().setPadding(100);
     const saved = {
@@ -953,5 +968,18 @@ describe("editor store: cropping the second screenshot", () => {
   it("only starts on a second screenshot that's there", () => {
     state().startCrop("nothing");
     expect(state().cropping).toBe(false);
+  });
+
+  it("forgets which screenshot was being cropped on undo, redo or a new design", () => {
+    const id = state().design.annotations[0].id;
+    const cropReset = (run: () => void) => {
+      state().startCrop(id);
+      run();
+      expect(state()).toMatchObject({ cropping: false, cropId: null });
+    };
+    cropReset(() => state().undo());
+    cropReset(() => state().redo());
+    cropReset(() => state().loadDesign(state().design, []));
+    cropReset(() => state().openProject(createDefaultDesign(), []));
   });
 });

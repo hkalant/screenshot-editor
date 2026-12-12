@@ -606,6 +606,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
           mergeKey: null,
           // The crop being chosen was for the design that's gone.
           cropping: false,
+          cropId: null,
         };
       }),
 
@@ -620,6 +621,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
           revision: state.revision + 1,
           mergeKey: null,
           cropping: false,
+          cropId: null,
         };
       }),
 
@@ -655,6 +657,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
             notice: null,
             selectedAnnotationId: null,
             cropping: false,
+            cropId: null,
           },
         ),
       ),
@@ -668,7 +671,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
             crop: null,
           }),
           undefined,
-          { selectedAnnotationId: null, cropping: false },
+          { selectedAnnotationId: null, cropping: false, cropId: null },
         ),
       ),
 
@@ -1453,7 +1456,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         !original ||
         ![crop.x, crop.y, crop.width, crop.height].every(finite)
       ) {
-        set(() => ({ cropping: false }));
+        set(() => ({ cropping: false, cropId: null }));
         return;
       }
       const next = normalizeCrop(crop, original);
@@ -1491,6 +1494,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
           undefined,
           {
             cropping: false,
+            cropId: null,
             selectedAnnotationId: null,
             notice: notes.length
               ? {
@@ -1783,11 +1787,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     loadDesign: (design, images) =>
       set((state) => {
-        // A new copy of an image already held replaces it: free the old one.
-        for (const image of images) {
-          const held = state.images[image.id];
-          if (held && held !== image) held.release();
-        }
+        releaseReplaced(state.images, images);
         return {
           design,
           past: [],
@@ -1796,6 +1796,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
           mergeKey: null,
           selectedAnnotationId: null,
           cropping: false,
+          cropId: null,
           images: {
             ...state.images,
             ...Object.fromEntries(images.map((image) => [image.id, image])),
@@ -1804,16 +1805,18 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       }),
 
     openProject: (design, images) =>
-      set((state) =>
-        commitDesign(state, design, undefined, {
+      set((state) => {
+        releaseReplaced(state.images, images);
+        return commitDesign(state, design, undefined, {
           images: {
             ...state.images,
             ...Object.fromEntries(images.map((image) => [image.id, image])),
           },
           selectedAnnotationId: null,
           cropping: false,
-        }),
-      ),
+          cropId: null,
+        });
+      }),
 
     setActivePanel: (panel) => set(() => ({ activePanel: panel })),
     setMobilePanel: (panel) => set(() => ({ mobilePanel: panel })),
@@ -1904,3 +1907,14 @@ export const selectHasSecondScreenshot = (state: EditorState): boolean =>
 
 export const selectCanUndo = (state: EditorState) => state.past.length > 0;
 export const selectCanRedo = (state: EditorState) => state.future.length > 0;
+
+/** A new copy of an image already held replaces it: free the old one. */
+function releaseReplaced(
+  held: Record<string, LoadedImage>,
+  incoming: LoadedImage[],
+) {
+  for (const image of incoming) {
+    const old = held[image.id];
+    if (old && old !== image) old.release();
+  }
+}
