@@ -81,7 +81,7 @@ import {
   sanitizeExportOptions,
   type ExportOptions,
 } from "@/lib/export/options";
-import { croppedImage, shownImage } from "@/lib/image/crop";
+import { croppedImage, releaseImage, shownImage } from "@/lib/image/crop";
 import type { LoadedImage } from "@/lib/image/load";
 import { clamp } from "@/lib/utils";
 
@@ -684,7 +684,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         (image) => !used.has(image.id),
       );
       if (unused.length === 0) return;
-      for (const image of unused) image.release();
+      for (const image of unused) releaseImage(image);
       set(() => ({
         images: Object.fromEntries(
           Object.entries(images).filter(([id]) => used.has(id)),
@@ -1915,6 +1915,6 @@ function releaseReplaced(
 ) {
   for (const image of incoming) {
     const old = held[image.id];
-    if (old && old !== image) old.release();
+    if (old && old !== image) releaseImage(old);
   }
 }

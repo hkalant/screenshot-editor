@@ -14,7 +14,12 @@ import {
 } from "./exportImage";
 import { originalFilename, suggestedStem } from "./filename";
 import { FORMAT_INFO } from "./options";
-import { chooseSaveTarget, rememberedStem, rememberStem } from "./saveFile";
+import {
+  chooseSaveTarget,
+  rememberedStem,
+  rememberStem,
+  type SaveTarget,
+} from "./saveFile";
 
 // Export and copy are started from the top bar, the mobile bar and keyboard
 // shortcuts, so the stage registers itself here instead of being passed around.
@@ -84,6 +89,8 @@ export async function runExport(): Promise<boolean> {
   const chosen = currentTarget();
   if (exporting || !chosen) return false;
   exporting = true;
+  let save: SaveTarget | null = null;
+  let written = false;
   try {
     const options = initial.exportOptions;
     // A browser that can't encode the format writes PNG instead; name it so.
@@ -91,7 +98,7 @@ export async function runExport(): Promise<boolean> {
     const format = canEncode(requested.mime) ? options.format : "png";
     const info = FORMAT_INFO[format];
     const { pixels } = planExport(chosen.size, options.scale);
-    const save = await chooseSaveTarget({
+    save = await chooseSaveTarget({
       title: "Export image",
       action: "Export",
       description: `${info.label} at ${options.scale}×, ${pixels.width} × ${pixels.height}.`,
@@ -116,11 +123,15 @@ export async function runExport(): Promise<boolean> {
       format,
     });
     await save.write(blob);
+    written = true;
     return true;
   } catch {
     useEditorStore.getState().showError(EXPORT_FAILED);
     return false;
   } finally {
+    // The design went away or the render failed after the file was chosen:
+    // don't leave an empty file in its place.
+    if (save && !written) await save.discard();
     exporting = false;
     useEditorStore.getState().setExporting(false);
   }

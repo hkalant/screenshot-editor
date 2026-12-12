@@ -15,19 +15,31 @@ const latestAttempt: Record<IngestTarget, number> = {
   inset: 0,
 };
 
-// The store has one loading flag (export waits for it), so it stays on while
-// either target is still loading.
-const busy: Record<IngestTarget, boolean> = {
+// The store has one loading flag (export waits for it). It stays on while any
+// target has an image loading, or a screen capture taking its frame. The two
+// are kept apart so a capture that ends without an image can't clear the flag
+// for a file that is still loading.
+const loading: Record<IngestTarget, boolean> = {
   shot: false,
   background: false,
   inset: false,
 };
+const takingFrame: Record<IngestTarget, number> = {
+  shot: 0,
+  background: 0,
+  inset: 0,
+};
 
-function setBusy(target: IngestTarget, value: boolean) {
-  busy[target] = value;
+function syncLoading() {
+  const targets = Object.keys(loading) as IngestTarget[];
   useEditorStore
     .getState()
-    .setLoading(busy.shot || busy.background || busy.inset);
+    .setLoading(targets.some((t) => loading[t] || takingFrame[t] > 0));
+}
+
+function setBusy(target: IngestTarget, value: boolean) {
+  loading[target] = value;
+  syncLoading();
 }
 
 function messageFor(error: unknown): string {
@@ -115,17 +127,27 @@ export async function ingestScreenCapture(
   if (capturing) return;
   setCapturing(true);
   let file: File;
+  let picked = false;
   try {
     // Loading from the moment something is picked: taking and encoding the
     // frame can take a few seconds, and an export then would miss it.
-    file = await captureScreenFrame(() => setBusy(target, true));
+    file = await captureScreenFrame(() => {
+      picked = true;
+      takingFrame[target] += 1;
+      syncLoading();
+    });
   } catch (error) {
-    setBusy(target, false);
+    // Only undo this capture's own part: an image still loading keeps the
+    // flag on until it is done.
+    if (picked) takingFrame[target] -= 1;
+    syncLoading();
     if (!(error instanceof CaptureCancelled))
       useEditorStore.getState().showError(IMAGE_MESSAGES.captureFailed);
     return;
   } finally {
     setCapturing(false);
   }
+  // The load below takes over the flag, so it doesn't flicker off in between.
+  if (picked) takingFrame[target] -= 1;
   await ingestFile(file, target);
 }

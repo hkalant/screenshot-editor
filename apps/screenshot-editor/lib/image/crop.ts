@@ -17,9 +17,12 @@ export function croppedImage(image: LoadedImage, crop: Crop): LoadedImage {
 
   const size = croppedSize(image, crop);
   const id = `${image.id}#${key}`;
+  // The copy for the old crop is no longer shown: free it now rather than
+  // whenever the browser gets round to it.
+  held?.image.release();
   // Without a DOM (unit tests) there's nothing to draw on, only sizes.
   if (typeof document === "undefined") {
-    const copy = { ...image, id, ...size };
+    const copy = { ...image, id, ...size, release: () => {} };
     copies.set(image, { key, image: copy });
     return copy;
   }
@@ -60,9 +63,15 @@ export function croppedImage(image: LoadedImage, crop: Crop): LoadedImage {
       canvas.height = 0;
     },
   };
-  held?.image.release();
   copies.set(image, { key, image: copy });
   return copy;
+}
+
+/** Frees `image` and the cropped copy made from it, if there is one. */
+export function releaseImage(image: LoadedImage): void {
+  copies.get(image)?.image.release();
+  copies.delete(image);
+  image.release();
 }
 
 /** The id of the image a cropped copy was made from (or `id` itself). */
