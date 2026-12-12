@@ -167,6 +167,60 @@ describe("ingestScreenCapture", () => {
     expect(state().notice?.message).toBe(IMAGE_MESSAGES.captureFailed);
   });
 
+  it("keeps loading for an image still loading when the picker is closed", async () => {
+    const file = deferred<LoadedImage>();
+    load.mockReturnValueOnce(file.promise);
+    const fileDone = ingestFile(png("a.png"));
+    expect(state().loading).toBe(true);
+
+    capture.mockRejectedValueOnce(new CaptureCancelled());
+    await ingestScreenCapture();
+    expect(state().loading).toBe(true);
+
+    file.resolve(fakeImage("a"));
+    await fileDone;
+    expect(state().design.layers[0].imageId).toBe("a");
+    expect(state().loading).toBe(false);
+  });
+
+  it("keeps loading for an image still loading when the frame can't be taken", async () => {
+    const file = deferred<LoadedImage>();
+    load.mockReturnValueOnce(file.promise);
+    const fileDone = ingestFile(png("a.png"));
+
+    capture.mockImplementation(async (onPicked) => {
+      onPicked?.();
+      throw new Error("No frame");
+    });
+    await ingestScreenCapture();
+    expect(state().notice?.message).toBe(IMAGE_MESSAGES.captureFailed);
+    expect(state().loading).toBe(true);
+
+    file.resolve(fakeImage("a"));
+    await fileDone;
+    expect(state().loading).toBe(false);
+  });
+
+  it("keeps loading when an image is dropped while the frame is being taken", async () => {
+    const frame = deferred<File>();
+    capture.mockImplementation((onPicked) => {
+      onPicked?.();
+      return frame.promise;
+    });
+    const file = deferred<LoadedImage>();
+    load.mockReturnValueOnce(file.promise);
+
+    const captureDone = ingestScreenCapture();
+    const fileDone = ingestFile(png("a.png"));
+    frame.reject(new Error("No frame"));
+    await captureDone;
+    expect(state().loading).toBe(true);
+
+    file.resolve(fakeImage("a"));
+    await fileDone;
+    expect(state().loading).toBe(false);
+  });
+
   it("shows nothing when the picker is closed", async () => {
     capture.mockRejectedValueOnce(new CaptureCancelled());
     await ingestScreenCapture();
