@@ -15,6 +15,16 @@ test.beforeEach(async ({ page }) => {
       release: () => {},
       calls: 0,
       focus: [] as string[],
+      // While set, the stream starts at half size and grows to full size
+      // after a moment, as Safari does when sharing a window on a Retina screen.
+      grow: false,
+      // The size of each canvas the editor encodes.
+      encoded: [] as string[],
+    };
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      state.encoded.push(`${this.width}x${this.height}`);
+      return toBlob.apply(this, args);
     };
     // Records what the editor asks of the picker's focus switch.
     const Controller = (
@@ -37,8 +47,13 @@ test.beforeEach(async ({ page }) => {
       if (state.cancel)
         throw new DOMException("Permission denied", "NotAllowedError");
       const canvas = document.createElement("canvas");
-      canvas.width = 1200;
-      canvas.height = 800;
+      canvas.width = state.grow ? 600 : 1200;
+      canvas.height = state.grow ? 400 : 800;
+      if (state.grow)
+        window.setTimeout(() => {
+          canvas.width = 1200;
+          canvas.height = 800;
+        }, 150);
       const context = canvas.getContext("2d")!;
       const paint = () => {
         context.fillStyle = "#00ff00";
@@ -141,6 +156,26 @@ test("without ImageCapture the frame comes from a video", async ({ page }) => {
   await captureButton(page).click();
   await expect(page.getByTestId("empty-state")).toHaveCount(0);
   await expect(page.getByTestId("notice")).toHaveCount(0);
+});
+
+test("without ImageCapture a stream that grows is taken at its full size", async ({
+  page,
+}) => {
+  // As in Safari, which can send a shared window at 1x before switching to
+  // its Retina size.
+  await page.evaluate(() => {
+    delete (window as { ImageCapture?: unknown }).ImageCapture;
+    (window as unknown as { capture: { grow: boolean } }).capture.grow = true;
+  });
+  await captureButton(page).click();
+  await expect(page.getByTestId("empty-state")).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as { capture: { encoded: string[] } }).capture
+          .encoded[0],
+    ),
+  ).toBe("1200x800");
 });
 
 test("the screenshot button names itself in a tooltip on hover", async ({
