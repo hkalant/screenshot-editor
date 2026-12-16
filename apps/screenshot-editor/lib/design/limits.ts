@@ -45,9 +45,19 @@ export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 /** Larger images are rejected before they are decoded, to protect memory. */
 export const MAX_SOURCE_PIXELS = 50_000_000;
 
-/** Sources bigger than this are downscaled on load: twice the largest design side. */
-export const MAX_SOURCE_SIDE = MAX_DESIGN_SIDE * 2;
-
 /** Safari refuses canvases larger than 4096 x 4096 pixels in area. */
 export const MAX_CANVAS_AREA = 16_777_216;
 export const MAX_CANVAS_SIDE = 16_384;
+
+/**
+ * The longest side a source of this size keeps when loaded: as large as still
+ * fits one canvas in every browser, so a 2x export of a screenshot that fills
+ * a fixed canvas keeps all of its pixels. Larger sources are downscaled.
+ */
+export function maxSourceSide(width: number, height: number): number {
+  const long = Math.max(width, height, 1);
+  const short = Math.max(Math.min(width, height), 1);
+  // One pixel under, so rounding the short side can't push past the area.
+  const byArea = Math.floor(Math.sqrt((MAX_CANVAS_AREA * long) / short)) - 1;
+  return Math.min(MAX_CANVAS_SIDE, byArea);
+}

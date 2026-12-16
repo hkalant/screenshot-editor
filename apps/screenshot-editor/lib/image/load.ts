@@ -1,4 +1,4 @@
-import { MAX_SOURCE_PIXELS, MAX_SOURCE_SIDE } from "@/lib/design/limits";
+import { MAX_SOURCE_PIXELS, maxSourceSide } from "@/lib/design/limits";
 import { downscaleToCanvas, planDownscaleSteps } from "./downscale";
 
 /** A decoded image ready for drawing. Lives in the store, not in the design JSON. */
@@ -66,7 +66,11 @@ export async function loadImageFromBlob(
         throw new ImageLoadError("unreadable");
     }
 
-    const steps = planDownscaleSteps(width, height, MAX_SOURCE_SIDE);
+    const steps = planDownscaleSteps(
+      width,
+      height,
+      maxSourceSide(width, height),
+    );
     if (steps.length > 0) {
       const canvas = downscaleToCanvas(image, steps);
       // The full-size image is no longer needed; it is freed once unreferenced.

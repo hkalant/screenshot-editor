@@ -197,8 +197,8 @@ test("replacing the image keeps the style", async ({ page }) => {
 test("a large screenshot is downscaled and still exports sharp", async ({
   page,
 }) => {
-  // Longer than 3200px, so it is downscaled when loaded.
-  await upload(page, makeSolidPng(4000, 2500, [0, 128, 255, 255]), "wide.png");
+  // Over 16.8 million pixels, so it is downscaled when loaded.
+  await upload(page, makeSolidPng(6000, 3750, [0, 128, 255, 255]), "wide.png");
   await expectDesignSize(page, 1744, 1144);
   const { name, png } = await exportPng(page);
   expect(name).toBe("wide.png");
