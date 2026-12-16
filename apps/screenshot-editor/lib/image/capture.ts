@@ -16,11 +16,6 @@ export class CaptureCancelled extends Error {
 
 // How long to wait for the first frame before giving up.
 const FRAME_TIMEOUT_MS = 5000;
-// Safari can send a shared window's first frames at 1x, then switch the
-// stream to the window's full Retina size. A video's size has settled once it
-// hasn't changed for this long, and we never wait longer than the cap.
-const SIZE_SETTLE_MS = 400;
-const SIZE_SETTLE_CAP_MS = 2000;
 
 // Chrome's CaptureController and ImageCapture.grabFrame(), which TypeScript's
 // DOM types don't have yet.
@@ -122,7 +117,6 @@ async function grabFrame(stream: MediaStream): Promise<HTMLCanvasElement> {
     const frame = waitForData(video);
     await video.play();
     await frame;
-    await waitForSettledSize(video);
     return toCanvas(video, video.videoWidth, video.videoHeight);
   } finally {
     video.srcObject = null;
@@ -146,30 +140,6 @@ function waitForData(video: HTMLVideoElement): Promise<void> {
       },
       { once: true },
     );
-  });
-}
-
-/**
- * Resolves once the video's size has stopped changing, so a stream that starts
- * small and then grows (Safari, sharing a window on a Retina screen) is taken
- * at its full size. Its resize event still fires in a background tab.
- */
-function waitForSettledSize(video: HTMLVideoElement): Promise<void> {
-  return new Promise((resolve) => {
-    let quiet = 0;
-    const done = () => {
-      window.clearTimeout(quiet);
-      window.clearTimeout(cap);
-      video.removeEventListener("resize", restart);
-      resolve();
-    };
-    const restart = () => {
-      window.clearTimeout(quiet);
-      quiet = window.setTimeout(done, SIZE_SETTLE_MS);
-    };
-    const cap = window.setTimeout(done, SIZE_SETTLE_CAP_MS);
-    video.addEventListener("resize", restart);
-    restart();
   });
 }
 
