@@ -67,11 +67,14 @@ export function ToolRail() {
   const moreBelow = useMoreBelow(scroller, content);
 
   return (
+    // Relative, so hidden (sr-only) inputs inside stay inside its scrolling
+    // box: placed against the page, one low in the sidebar would make the
+    // page itself scrollable, and focusing the canvas would then scroll it.
     <aside
       ref={scroller}
       data-pane="side"
       aria-label="Settings"
-      className="no-scrollbar flex w-60 shrink-0 flex-col overflow-y-auto rounded-xl pane lg:w-80"
+      className="relative no-scrollbar flex w-60 shrink-0 flex-col overflow-y-auto rounded-xl pane lg:w-80"
     >
       <div ref={content}>
         <Accordion.Root
