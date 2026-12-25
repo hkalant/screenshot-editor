@@ -10,6 +10,7 @@ import {
 import sample from "@/assets/samples/sample-screenshot.jpg";
 import { useAutosave } from "@/lib/hooks/useAutosave";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/hooks/useMediaQuery";
+import { useKeepBackspace } from "@/lib/hooks/useKeepBackspace";
 import { useShortcuts } from "@/lib/hooks/useShortcuts";
 import { useTheme } from "@/lib/hooks/useTheme";
 import { useWindowFileDrop } from "@/lib/hooks/useWindowFileDrop";
@@ -60,6 +61,7 @@ export default function Editor() {
   const openFilePicker = useCallback(() => fileInputRef.current?.click(), []);
   const loadSample = useCallback(() => void ingestSample(sample.src), []);
   useShortcuts({ onOpen: openFilePicker });
+  useKeepBackspace();
   useAutosave();
 
   const desktop = useMediaQuery(DESKTOP_QUERY);

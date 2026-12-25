@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
+  backspaceReachesBrowser,
   chooseCanvasSize,
   chooseFrame,
   expectDesignSize,
@@ -221,6 +222,38 @@ test("Delete removes the screenshot and undo brings it back", async ({
   await expectEmptyState(page);
   await page.keyboard.press("ControlOrMeta+z");
   await expectDesignSize(page, 544, 444);
+});
+
+test("Backspace with nothing to delete doesn't reach the browser", async ({
+  page,
+}) => {
+  // On the empty editor, then with focus on the page, a button and the canvas.
+  expect(await backspaceReachesBrowser(page)).toBe(false);
+  await upload(page, makeSolidPng(400, 300, RED));
+  await expect(stage(page)).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+  expect(await backspaceReachesBrowser(page)).toBe(false);
+  await page.getByRole("button", { name: /^Canvas size:/ }).focus();
+  expect(await backspaceReachesBrowser(page)).toBe(false);
+  await expect(stage(page)).toBeVisible();
+  await stage(page).click();
+  expect(await backspaceReachesBrowser(page)).toBe(false);
+  await expectEmptyState(page);
+
+  // A text field still gets it.
+  await page.evaluate(() => {
+    const field = document.createElement("input");
+    field.value = "ab";
+    document.body.append(field);
+    field.focus();
+    field.setSelectionRange(2, 2);
+  });
+  expect(await backspaceReachesBrowser(page)).toBe(true);
+  expect(
+    await page.evaluate(
+      () => (document.activeElement as HTMLInputElement).value,
+    ),
+  ).toBe("a");
 });
 
 test("the design is restored after a reload", async ({ page }) => {

@@ -371,7 +371,8 @@ export function Tour({ enabled }: { enabled: boolean }) {
         else end();
       else if (step > 1 && event.key === "ArrowLeft") go(step - 1);
       else if (event.key === "Tab") trapFocus(event);
-      else return;
+      // Backspace does nothing here, but some browsers would go back a page.
+      else if (event.key !== "Backspace") return;
       event.preventDefault();
     };
     window.addEventListener("keydown", onKey, true);
