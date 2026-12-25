@@ -150,3 +150,20 @@ export async function useAutoSize(page: Page) {
     page.getByRole("button", { name: /^Canvas size: Auto size/ }),
   ).toBeVisible();
 }
+
+/** Presses Backspace; whether the browser may still act on it, such as by going back a page. */
+export async function backspaceReachesBrowser(page: Page) {
+  await page.evaluate(() =>
+    window.addEventListener(
+      "keydown",
+      (event) => Object.assign(window, { lastKeyDown: event }),
+      { capture: true, once: true },
+    ),
+  );
+  await page.keyboard.press("Backspace");
+  return page.evaluate(
+    () =>
+      !(window as unknown as { lastKeyDown: KeyboardEvent }).lastKeyDown
+        .defaultPrevented,
+  );
+}
